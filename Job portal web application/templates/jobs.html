@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}Browse Jobs - JobPortal{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1>Browse Jobs</h1>
+            <p class="text-muted">Find your perfect job from our curated listings</p>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Filters Sidebar -->
+        <div class="col-lg-3 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-filter"></i> Filters</h5>
+                </div>
+                <div class="card-body">
+                    <form action="{{ url_for('jobs') }}" method="GET">
+                        <div class="mb-3">
+                            <label for="search" class="form-label">Keywords</label>
+                            <input type="text" class="form-control" id="search" name="search" value="{{ search }}" placeholder="Job title, company...">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="location" class="form-label">Location</label>
+                            <input type="text" class="form-control" id="location" name="location" value="{{ location }}" placeholder="City, state...">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="job_type" class="form-label">Job Type</label>
+                            <select class="form-select" id="job_type" name="job_type">
+                                <option value="">All Types</option>
+                                <option value="full-time" {% if job_type == 'full-time' %}selected{% endif %}>Full Time</option>
+                                <option value="part-time" {% if job_type == 'part-time' %}selected{% endif %}>Part Time</option>
+                                <option value="contract" {% if job_type == 'contract' %}selected{% endif %}>Contract</option>
+                                <option value="internship" {% if job_type == 'internship' %}selected{% endif %}>Internship</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="category" class="form-label">Category</label>
+                            <select class="form-select" id="category" name="category">
+                                <option value="">All Categories</option>
+                                {% for cat in categories %}
+                                <option value="{{ cat }}" {% if category == cat %}selected{% endif %}>{{ cat }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary w-100">Apply Filters</button>
+                        <a href="{{ url_for('jobs') }}" class="btn btn-outline-secondary w-100 mt-2">Clear Filters</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Job Listings -->
+        <div class="col-lg-9">
+            {% if jobs %}
+            <div class="mb-3">
+                <span class="text-muted">Showing {{ jobs|length }} jobs</span>
+            </div>
+            
+            {% for job in jobs %}
+            <div class="card job-card mb-3">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <h5 class="card-title">
+                                <a href="{{ url_for('job_detail', job_id=job.id) }}" class="text-decoration-none">{{ job.title }}</a>
+                            </h5>
+                            <p class="card-text text-muted mb-1">
+                                <i class="fas fa-building"></i> {{ job.company }}
+                            </p>
+                            <p class="card-text text-muted mb-1">
+                                <i class="fas fa-map-marker-alt"></i> {{ job.location }}
+                            </p>
+                            <p class="card-text text-muted mb-1">
+                                <i class="fas fa-clock"></i> {{ job.job_type }}
+                            </p>
+                            {% if job.salary_min and job.salary_max %}
+                            <p class="card-text text-muted">
+                                <i class="fas fa-money-bill"></i> ${{ job.salary_min }} - ${{ job.salary_max }}
+                            </p>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4 text-md-end">
+                            <span class="badge bg-{{ 'success' if job.job_type == 'full-time' else 'info' }} mb-2">{{ job.job_type }}</span>
+                            <p class="text-muted small mb-2">
+                                <i class="far fa-clock"></i> {{ job.created_at.strftime('%Y-%m-%d') }}
+                            </p>
+                            <a href="{{ url_for('job_detail', job_id=job.id) }}" class="btn btn-primary btn-sm">View Details</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+
+            <!-- Pagination -->
+            {% if pagination.pages > 1 %}
+            <nav>
+                <ul class="pagination justify-content-center">
+                    {% if pagination.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('jobs', page=pagination.prev_num, search=search, location=location, job_type=job_type, category=category) }}">Previous</a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">Previous</span>
+                    </li>
+                    {% endif %}
+                    
+                    {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                        {% if page_num %}
+                            {% if page_num == pagination.page %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ page_num }}</span>
+                            </li>
+                            {% else %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('jobs', page=page_num, search=search, location=location, job_type=job_type, category=category) }}">{{ page_num }}</a>
+                            </li>
+                            {% endif %}
+                        {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">...</span>
+                        </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if pagination.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('jobs', page=pagination.next_num, search=search, location=location, job_type=job_type, category=category) }}">Next</a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">Next</span>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-briefcase fa-4x text-muted mb-3"></i>
+                <h4>No jobs found</h4>
+                <p class="text-muted">Try adjusting your search filters</p>
+                <a href="{{ url_for('jobs') }}" class="btn btn-primary">View All Jobs</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

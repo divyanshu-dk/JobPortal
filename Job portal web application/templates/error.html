@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Error {{ code }} - JobPortal{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 text-center">
+            <div class="error-page">
+                {% if code == 404 %}
+                <i class="fas fa-search fa-5x text-muted mb-4"></i>
+                <h1 class="display-1">404</h1>
+                <h2>Page Not Found</h2>
+                <p class="lead text-muted">The page you're looking for doesn't exist or has been moved.</p>
+                {% elif code == 403 %}
+                <i class="fas fa-lock fa-5x text-muted mb-4"></i>
+                <h1 class="display-1">403</h1>
+                <h2>Forbidden</h2>
+                <p class="lead text-muted">You don't have permission to access this resource.</p>
+                {% elif code == 500 %}
+                <i class="fas fa-server fa-5x text-muted mb-4"></i>
+                <h1 class="display-1">500</h1>
+                <h2>Internal Server Error</h2>
+                <p class="lead text-muted">Something went wrong on our end. Please try again later.</p>
+                {% else %}
+                <i class="fas fa-exclamation-triangle fa-5x text-muted mb-4"></i>
+                <h1 class="display-1">{{ code }}</h1>
+                <h2>Error</h2>
+                <p class="lead text-muted">An error occurred while processing your request.</p>
+                {% endif %}
+                
+                <div class="mt-4">
+                    <a href="{{ url_for('index') }}" class="btn btn-primary btn-lg">
+                        <i class="fas fa-home"></i> Go to Homepage
+                    </a>
+                    <a href="{{ url_for('jobs') }}" class="btn btn-outline-primary btn-lg">
+                        <i class="fas fa-briefcase"></i> Browse Jobs
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.error-page {
+    padding: 50px 0;
+}
+</style>
+{% endblock %}

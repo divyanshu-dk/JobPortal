@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+
+{% block title %}JobPortal - Find Your Dream Job{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section bg-primary text-white py-5">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6">
+                <h1 class="display-4 fw-bold mb-4">Find Your Dream Job Today</h1>
+                <p class="lead mb-4">Connect with top companies and discover opportunities that match your skills and aspirations.</p>
+                <a href="{{ url_for('jobs') }}" class="btn btn-light btn-lg">Browse Jobs</a>
+            </div>
+            <div class="col-lg-6">
+                <img src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?w=600" alt="Job Search" class="img-fluid rounded shadow">
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Search Section -->
+<section class="search-section py-4 bg-light">
+    <div class="container">
+        <form action="{{ url_for('jobs') }}" method="GET" class="search-form">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                        <input type="text" class="form-control" name="search" placeholder="Job title, keywords...">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-map-marker-alt"></i></span>
+                        <input type="text" class="form-control" name="location" placeholder="Location">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" name="job_type">
+                        <option value="">All Job Types</option>
+                        <option value="full-time">Full Time</option>
+                        <option value="part-time">Part Time</option>
+                        <option value="contract">Contract</option>
+                        <option value="internship">Internship</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">Search</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+
+<!-- Stats Section -->
+<section class="stats-section py-4">
+    <div class="container">
+        <div class="row text-center">
+            <div class="col-md-4 mb-3">
+                <div class="stat-card">
+                    <i class="fas fa-briefcase fa-3x text-primary mb-3"></i>
+                    <h3>{{ total_jobs }}+</h3>
+                    <p class="text-muted">Job Listings</p>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="stat-card">
+                    <i class="fas fa-building fa-3x text-primary mb-3"></i>
+                    <h3>500+</h3>
+                    <p class="text-muted">Companies</p>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="stat-card">
+                    <i class="fas fa-users fa-3x text-primary mb-3"></i>
+                    <h3>{{ total_applications }}+</h3>
+                    <p class="text-muted">Applications</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Featured Jobs Section -->
+<section class="featured-jobs py-5">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>Featured Jobs</h2>
+            <a href="{{ url_for('jobs') }}" class="btn btn-outline-primary">View All Jobs</a>
+        </div>
+        
+        {% if featured_jobs %}
+        <div class="row">
+            {% for job in featured_jobs %}
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card job-card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ job.title }}</h5>
+                        <p class="card-text text-muted">
+                            <i class="fas fa-building"></i> {{ job.company }}
+                        </p>
+                        <p class="card-text text-muted">
+                            <i class="fas fa-map-marker-alt"></i> {{ job.location }}
+                        </p>
+                        <p class="card-text text-muted">
+                            <i class="fas fa-clock"></i> {{ job.job_type }}
+                        </p>
+                        {% if job.salary_min and job.salary_max %}
+                        <p class="card-text text-muted">
+                            <i class="fas fa-money-bill"></i> ${{ job.salary_min }} - ${{ job.salary_max }}
+                        </p>
+                        {% endif %}
+                    </div>
+                    <div class="card-footer bg-transparent">
+                        <a href="{{ url_for('job_detail', job_id=job.id) }}" class="btn btn-primary btn-sm">View Details</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-briefcase fa-4x text-muted mb-3"></i>
+            <h4>No jobs available yet</h4>
+            <p class="text-muted">Be the first to post a job!</p>
+            {% if current_user.is_authenticated and current_user.role == 'employer' %}
+            <a href="{{ url_for('post_job') }}" class="btn btn-primary">Post a Job</a>
+            {% else %}
+            <a href="{{ url_for('register') }}" class="btn btn-primary">Register as Employer</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- How It Works Section -->
+<section class="how-it-works py-5 bg-light">
+    <div class="container">
+        <h2 class="text-center mb-5">How It Works</h2>
+        <div class="row">
+            <div class="col-md-4 text-center mb-4">
+                <div class="step-icon mx-auto mb-3">
+                    <i class="fas fa-user-plus fa-3x text-primary"></i>
+                </div>
+                <h4>1. Create Account</h4>
+                <p class="text-muted">Sign up for free and create your profile to get started.</p>
+            </div>
+            <div class="col-md-4 text-center mb-4">
+                <div class="step-icon mx-auto mb-3">
+                    <i class="fas fa-search fa-3x text-primary"></i>
+                </div>
+                <h4>2. Search Jobs</h4>
+                <p class="text-muted">Browse thousands of job listings that match your skills.</p>
+            </div>
+            <div class="col-md-4 text-center mb-4">
+                <div class="step-icon mx-auto mb-3">
+                    <i class="fas fa-paper-plane fa-3x text-primary"></i>
+                </div>
+                <h4>3. Apply Online</h4>
+                <p class="text-muted">Submit your application with just a few clicks.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Call to Action -->
+<section class="cta-section py-5 bg-primary text-white text-center">
+    <div class="container">
+        <h2 class="mb-3">Ready to Get Started?</h2>
+        <p class="lead mb-4">Join thousands of job seekers and employers on JobPortal.</p>
+        {% if not current_user.is_authenticated %}
+        <a href="{{ url_for('register') }}" class="btn btn-light btn-lg me-2">Sign Up Free</a>
+        <a href="{{ url_for('jobs') }}" class="btn btn-outline-light btn-lg">Browse Jobs</a>
+        {% else %}
+        <a href="{{ url_for('jobs') }}" class="btn btn-light btn-lg">Browse Jobs</a>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

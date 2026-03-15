@@ -1,0 +1,586 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - JobPortal{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <!-- Dashboard Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1>
+                <i class="fas fa-tachometer-alt"></i> Dashboard
+            </h1>
+            <p class="text-muted">Welcome back, {{ current_user.username }}!</p>
+        </div>
+    </div>
+
+    <!-- Role-based Content -->
+    {% if current_user.role == 'employer' %}
+    <!-- Employer Dashboard -->
+    <div class="row mb-3 g-2">
+        <div class="col-md-4">
+            <div class="admin-stat-card bg-primary">
+                <div class="card-body py-3 position-relative">
+                    <h3 class="mb-1" id="job-count">{{ job_data|length if job_data else 0 }}</h3>
+                    <p class="mb-0 small">Jobs Posted</p>
+                    <span id="job-count-badge" class="position-absolute top-0 end-0 badge bg-danger" style="display: none;">
+                        <i class="fas fa-plus"></i> New
+                    </span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="admin-stat-card bg-success">
+                <div class="card-body py-3 position-relative">
+                    <h3 class="mb-1" id="total-applications">{% set total = 0 %}{% for jd in job_data %}{% set total = total + jd.applications|length %}{% endfor %}{{ total }}</h3>
+                    <p class="mb-0 small">Total Applications</p>
+                    <span id="applications-badge" class="position-absolute top-0 end-0 badge bg-danger" style="display: none;">
+                        <i class="fas fa-plus"></i> New
+                    </span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="admin-stat-card bg-info">
+                <div class="card-body py-3 position-relative">
+                    <h3 class="mb-1" id="pending-applications">{% set pending = 0 %}{% for jd in job_data %}{% set pending = pending + jd.pending %}{% endfor %}{{ pending }}</h3>
+                    <p class="mb-0 small">Pending Applications</p>
+                    <span id="pending-badge" class="position-absolute top-0 end-0 badge bg-danger" style="display: none;">
+                        <i class="fas fa-plus"></i> New
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>My Job Listings</h2>
+        <a href="{{ url_for('post_job') }}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Post New Job
+        </a>
+    </div>
+
+    {% if job_data %}
+        {% for item in job_data %}
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">{{ item.job.title }}</h5>
+                <div>
+                    <span class="badge bg-{{ 'success' if item.job.job_type == 'full-time' else 'info' }}">{{ item.job.job_type }}</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p class="mb-1"><i class="fas fa-building"></i> {{ item.job.company }}</p>
+                        <p class="mb-1"><i class="fas fa-map-marker-alt"></i> {{ item.job.location }}</p>
+                        <p class="mb-0 text-muted">
+                            <i class="fas fa-users"></i> {{ item.applications|length }} applications
+                            ({{ item.pending }} pending, {{ item.accepted }} accepted, {{ item.rejected }} rejected)
+                        </p>
+                    </div>
+                    <div class="col-md-6 text-md-end">
+                        <small class="text-muted">Posted: {{ item.job.created_at.strftime('%Y-%m-%d') }}</small>
+                    </div>
+                </div>
+                
+                <!-- Applications for this job -->
+                {% if item.applications %}
+                <hr>
+                <h6>Applications</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Applicant</th>
+                                <th>Email</th>
+                                <th>Resume</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for app in item.applications %}
+                                <td>
+                                    <a href="#" class="text-primary text-decoration-none fw-bold" data-bs-toggle="modal" data-bs-target="#applicantModal{{ app.id }}">
+                                        {{ app.applicant.username }}
+                                    </a>
+                                </td>
+                                <td>
+                                    {% if app.resume %}
+                                    <a href="{{ url_for('static', filename=app.resume) }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-file-download"></i> View
+                                    </a>
+                                    {% else %}
+                                    <span class="text-muted">Not submitted</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ 'warning' if app.status == 'pending' else ('success' if app.status == 'accepted' else 'danger') }}">
+                                        {{ app.status }}
+                                    </span>
+                                </td>
+                                <td>{{ app.applied_at.strftime('%Y-%m-%d') }}</td>
+                                <td>
+                                    <form method="POST" action="{{ url_for('update_application_status', application_id=app.id) }}" class="d-inline">
+                                        <select name="status" class="form-select form-select-sm d-inline-block" style="width: auto;" onchange="this.form.submit()">
+                                            <option value="pending" {% if app.status == 'pending' %}selected{% endif %}>Pending</option>
+                                            <option value="accepted" {% if app.status == 'accepted' %}selected{% endif %}>Accept</option>
+                                            <option value="rejected" {% if app.status == 'rejected' %}selected{% endif %}>Reject</option>
+                                        </select>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+                
+                <!-- Applicant Detail Modal -->
+                {% if item.applications %}
+                {% for app in item.applications %}
+                <div class="modal fade" id="applicantModal{{ app.id }}" tabindex="-1" aria-labelledby="applicantModalLabel{{ app.id }}" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header bg-primary text-white">
+                                <h5 class="modal-title" id="applicantModalLabel{{ app.id }}">
+                                    <i class="fas fa-user-circle me-2"></i>Applicant Profile
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="row">
+                                    <div class="col-md-4 text-center">
+                                        <div class="bg-primary rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 100px; height: 100px;">
+                                            <span class="text-white" style="font-size: 40px;">{{ app.applicant.username[0]|upper }}</span>
+                                        </div>
+                                        <h4 class="mt-3">{{ app.applicant.username }}</h4>
+                                        <p class="text-muted">{{ app.applicant.email }}</p>
+                                        <span class="badge bg-{{ 'warning' if app.status == 'pending' else ('success' if app.status == 'accepted' else 'danger') }}">{{ app.status }}</span>
+                                    </div>
+                                    <div class="col-md-8">
+                                        <h6 class="border-bottom pb-2 mb-3">Application Details</h6>
+                                        <div class="row mb-3">
+                                            <div class="col-6">
+                                                <small class="text-muted">Job Position</small>
+                                                <p class="mb-0 fw-bold">{{ app.job.title }}</p>
+                                            </div>
+                                            <div class="col-6">
+                                                <small class="text-muted">Company</small>
+                                                <p class="mb-0 fw-bold">{{ app.job.company }}</p>
+                                            </div>
+                                        </div>
+                                        <div class="row mb-3">
+                                            <div class="col-6">
+                                                <small class="text-muted">Applied Date</small>
+                                                <p class="mb-0 fw-bold">{{ app.applied_at.strftime('%B %d, %Y') }}</p>
+                                            </div>
+                                            <div class="col-6">
+                                                <small class="text-muted">Member Since</small>
+                                                <p class="mb-0 fw-bold">{{ app.applicant.created_at.strftime('%B %d, %Y') }}</p>
+                                            </div>
+                                        </div>
+                                        {% if app.cover_letter %}
+                                        <h6 class="border-bottom pb-2 mb-3 mt-4">Cover Letter</h6>
+                                        <div class="bg-light p-3 rounded">
+                                            {{ app.cover_letter }}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                <form method="POST" action="{{ url_for('update_application_status', application_id=app.id) }}" class="d-inline">
+                                    <input type="hidden" name="status" value="accepted">
+                                    <button type="submit" class="btn btn-success"><i class="fas fa-check-circle me-1"></i>Accept</button>
+                                </form>
+                                <form method="POST" action="{{ url_for('update_application_status', application_id=app.id) }}" class="d-inline">
+                                    <input type="hidden" name="status" value="rejected">
+                                    <button type="submit" class="btn btn-danger"><i class="fas fa-times-circle me-1"></i>Reject</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                {% endif %}
+            </div>
+            <div class="card-footer">
+                <a href="{{ url_for('job_detail', job_id=item.job.id) }}" class="btn btn-sm btn-info">
+                    <i class="fas fa-eye"></i> View
+                </a>
+                <a href="{{ url_for('edit_job', job_id=item.job.id) }}" class="btn btn-sm btn-warning">
+                    <i class="fas fa-edit"></i> Edit
+                </a>
+                <form method="POST" action="{{ url_for('delete_job', job_id=item.job.id) }}" class="d-inline">
+                    <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this job?')">
+                        <i class="fas fa-trash"></i> Delete
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+    <div class="text-center py-5">
+        <i class="fas fa-briefcase fa-4x text-muted mb-3"></i>
+        <h4>No jobs posted yet</h4>
+        <p class="text-muted">Post your first job to start receiving applications!</p>
+        <a href="{{ url_for('post_job') }}" class="btn btn-primary">Post a Job</a>
+    </div>
+    {% endif %}
+
+    {% elif current_user.role == 'seeker' %}
+    <!-- Job Seeker Dashboard -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h3>{{ applications|length }}</h3>
+                    <p class="mb-0">Applications Submitted</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h3>{% for app in applications %}{% if app.status == 'accepted' %}1{% endif %}{% endfor %}</h3>
+                    <p class="mb-0">Applications Accepted</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <h2 class="mb-4">My Applications</h2>
+
+    {% if applications %}
+        {% for app in applications %}
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <h5>{{ app.job.title }}</h5>
+                        <p class="mb-1"><i class="fas fa-building"></i> {{ app.job.company }}</p>
+                        <p class="mb-1"><i class="fas fa-map-marker-alt"></i> {{ app.job.location }}</p>
+                        <p class="mb-0 text-muted">
+                            Applied on: {{ app.applied_at.strftime('%Y-%m-%d') }}
+                        </p>
+                    </div>
+                    <div class="col-md-4 text-md-end">
+                        <span class="badge bg-{{ 'warning' if app.status == 'pending' else ('success' if app.status == 'accepted' else 'danger') }} fs-6">
+                            {{ app.status }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <a href="{{ url_for('job_detail', job_id=app.job.id) }}" class="btn btn-sm btn-primary">
+                    <i class="fas fa-eye"></i> View Job
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+    <div class="text-center py-5">
+        <i class="fas fa-paper-plane fa-4x text-muted mb-3"></i>
+        <h4>No applications yet</h4>
+        <p class="text-muted">Start applying for jobs to see them here!</p>
+        <a href="{{ url_for('jobs') }}" class="btn btn-primary">Browse Jobs</a>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <!-- Admin Dashboard -->
+    <div class="admin-stats-row">
+        <div class="row">
+            <div class="col-md-4">
+                <div class="admin-stat-card bg-primary">
+                    <div class="card-body">
+                        <div class="admin-icon-box users">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <h3>{{ users|length }}</h3>
+                        <p class="mb-0">Total Users</p>
+                        <i class="fas fa-user-friends"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="admin-stat-card bg-success">
+                    <div class="card-body">
+                        <div class="admin-icon-box jobs">
+                            <i class="fas fa-briefcase"></i>
+                        </div>
+                        <h3 id="job-count">{{ jobs|length }}</h3>
+                        <p class="mb-0">Total Jobs</p>
+                        <span id="job-count-badge" class="position-absolute top-0 end-0 badge bg-danger" style="display: none;">
+                            <i class="fas fa-plus"></i> New
+                        </span>
+                        <i class="fas fa-briefcase"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="admin-stat-card bg-info">
+                    <div class="card-body">
+                        <div class="admin-icon-box applications">
+                            <i class="fas fa-file-alt"></i>
+                        </div>
+                        <h3 id="total-applications">{{ applications|length }}</h3>
+                        <p class="mb-0">Total Applications</p>
+                        <span id="applications-badge" class="position-absolute top-0 end-0 badge bg-danger" style="display: none;">
+                            <i class="fas fa-plus"></i> New
+                        </span>
+                        <i class="fas fa-file-signature"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin: Show all applications with clickable applicant names -->
+    {% if applications %}
+    <div class="mt-4">
+        <h3><i class="fas fa-file-alt"></i> All Applications</h3>
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Applicant</th>
+                        <th>Email</th>
+                        <th>Job</th>
+                        <th>Company</th>
+                        <th>Resume</th>
+                        <th>Status</th>
+                        <th>Applied Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for app in applications %}
+                    <tr>
+                        <td>
+                            <a href="#" class="text-primary text-decoration-none fw-bold" data-bs-toggle="modal" data-bs-target="#applicantModal{{ app.id }}">
+                                {{ app.applicant.username }}
+                            </a>
+                        </td>
+                        <td>{{ app.applicant.email }}</td>
+                        <td>{{ app.job.title }}</td>
+                        <td>{{ app.job.company }}</td>
+                        <td>
+                            {% if app.resume %}
+                            <a href="{{ url_for('static', filename=app.resume) }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-file-download"></i> View
+                            </a>
+                            {% else %}
+                            <span class="text-muted">Not submitted</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-{{ 'warning' if app.status == 'pending' else ('success' if app.status == 'accepted' else 'danger') }}">
+                                {{ app.status }}
+                            </span>
+                        </td>
+                        <td>{{ app.applied_at.strftime('%Y-%m-%d') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Admin Applicant Modals -->
+    {% for app in applications %}
+    <div class="modal fade" id="applicantModal{{ app.id }}" tabindex="-1" aria-labelledby="applicantModalLabel{{ app.id }}" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="applicantModalLabel{{ app.id }}">
+                        <i class="fas fa-user-circle me-2"></i>Applicant Profile
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-4 text-center">
+                            <div class="bg-primary rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 100px; height: 100px;">
+                                <span class="text-white" style="font-size: 40px;">{{ app.applicant.username[0]|upper }}</span>
+                            </div>
+                            <h4 class="mt-3">{{ app.applicant.username }}</h4>
+                            <p class="text-muted">{{ app.applicant.email }}</p>
+                            <span class="badge bg-{{ 'warning' if app.status == 'pending' else ('success' if app.status == 'accepted' else 'danger') }}">{{ app.status }}</span>
+                        </div>
+                        <div class="col-md-8">
+                            <h6 class="border-bottom pb-2 mb-3">Application Details</h6>
+                            <div class="row mb-3">
+                                <div class="col-6">
+                                    <small class="text-muted">Job Position</small>
+                                    <p class="mb-0 fw-bold">{{ app.job.title }}</p>
+                                </div>
+                                <div class="col-6">
+                                    <small class="text-muted">Company</small>
+                                    <p class="mb-0 fw-bold">{{ app.job.company }}</p>
+                                </div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-6">
+                                    <small class="text-muted">Applied Date</small>
+                                    <p class="mb-0 fw-bold">{{ app.applied_at.strftime('%B %d, %Y') }}</p>
+                                </div>
+                                <div class="col-6">
+                                    <small class="text-muted">Member Since</small>
+                                    <p class="mb-0 fw-bold">{{ app.applicant.created_at.strftime('%B %d, %Y') }}</p>
+                                </div>
+                            </div>
+                            {% if app.cover_letter %}
+                            <h6 class="border-bottom pb-2 mb-3 mt-4">Cover Letter</h6>
+                            <div class="bg-light p-3 rounded">
+                                {{ app.cover_letter }}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <form method="POST" action="{{ url_for('update_application_status', application_id=app.id) }}" class="d-inline">
+                        <input type="hidden" name="status" value="accepted">
+                        <button type="submit" class="btn btn-success"><i class="fas fa-check-circle me-1"></i>Accept</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('update_application_status', application_id=app.id) }}" class="d-inline">
+                        <input type="hidden" name="status" value="rejected">
+                        <button type="submit" class="btn btn-danger"><i class="fas fa-times-circle me-1"></i>Reject</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+    {% endif %}
+    
+    <div class="admin-columns">
+        <div class="admin-card">
+            <div class="card-header">
+                <i class="fas fa-users"></i>
+                <h5 class="mb-0">Recent Users</h5>
+            </div>
+            <div class="card-body">
+                <ul class="admin-list">
+                    {% for user in users[:5] %}
+                    <li class="admin-list-item">
+                        <div class="user-info">
+                            <div class="user-avatar">
+                                {{ user.username[0]|upper }}
+                            </div>
+                            <div class="user-details">
+                                <span class="user-name">{{ user.username }}</span>
+                                <span class="user-email">{{ user.email }}</span>
+                            </div>
+                        </div>
+                        <span class="role-badge {{ user.role }}">{{ user.role }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+        
+        <div class="admin-card">
+            <div class="card-header">
+                <i class="fas fa-briefcase"></i>
+                <h5 class="mb-0">Recent Jobs</h5>
+            </div>
+            <div class="card-body">
+                <ul class="admin-list">
+                    {% for job in jobs[:5] %}
+                    <li class="admin-list-item">
+                        <div class="admin-job-item">
+                            <a href="{{ url_for('job_detail', job_id=job.id) }}" class="job-title">{{ job.title }}</a>
+                            <span class="job-company"><i class="fas fa-building"></i> {{ job.company }}</span>
+                        </div>
+                        <span class="job-status-pill {{ job.job_type }}">{{ job.job_type }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if current_user.role == 'admin' or current_user.role == 'employer' %}
+<script>
+    // Real-time dashboard counters for admin/employer
+    (function() {
+        // Initial counts from the page
+        let currentJobCount = parseInt(document.getElementById('job-count')?.textContent || '0');
+        let currentTotalApps = parseInt(document.getElementById('total-applications')?.textContent || '0');
+        let currentPendingApps = parseInt(document.getElementById('pending-applications')?.textContent || '0');
+        
+        function updateCounters() {
+            fetch('/api/dashboard-stats')
+                .then(function(response) { return response.json(); })
+                .then(function(data) {
+                    // Update job count
+                    var jobCountEl = document.getElementById('job-count');
+                    var jobBadgeEl = document.getElementById('job-count-badge');
+                    if (jobCountEl && data.total_jobs !== currentJobCount) {
+                        animateCount(jobCountEl, currentJobCount, data.total_jobs);
+                        if (data.total_jobs > currentJobCount && jobBadgeEl) {
+                            showBadge(jobBadgeEl);
+                        }
+                        currentJobCount = data.total_jobs;
+                    }
+                    
+                    // Update total applications
+                    var totalAppsEl = document.getElementById('total-applications');
+                    var appsBadgeEl = document.getElementById('applications-badge');
+                    if (totalAppsEl && data.total_applications !== currentTotalApps) {
+                        animateCount(totalAppsEl, currentTotalApps, data.total_applications);
+                        if (data.total_applications > currentTotalApps && appsBadgeEl) {
+                            showBadge(appsBadgeEl);
+                        }
+                        currentTotalApps = data.total_applications;
+                    }
+                    
+                    // Update pending applications
+                    var pendingAppsEl = document.getElementById('pending-applications');
+                    var pendingBadgeEl = document.getElementById('pending-badge');
+                    if (pendingAppsEl && data.pending_applications !== currentPendingApps) {
+                        animateCount(pendingAppsEl, currentPendingApps, data.pending_applications);
+                        if (data.pending_applications > currentPendingApps && pendingBadgeEl) {
+                            showBadge(pendingBadgeEl);
+                        }
+                        currentPendingApps = data.pending_applications;
+                    }
+                })
+                .catch(function(error) { console.log('Error fetching dashboard stats:', error); });
+        }
+        
+        function animateCount(element, oldValue, newValue) {
+            element.style.transition = 'transform 0.3s ease';
+            element.style.transform = 'scale(1.3)';
+            setTimeout(function() {
+                element.textContent = newValue;
+                element.style.transform = 'scale(1)';
+            }, 300);
+        }
+        
+        function showBadge(badge) {
+            badge.style.display = 'block';
+            setTimeout(function() {
+                badge.style.display = 'none';
+            }, 3000);
+        }
+        
+        // Poll every 3 seconds
+        setInterval(updateCounters, 3000);
+        
+        // Log that JavaScript is loaded
+        console.log('Dashboard JavaScript loaded successfully');
+    })();
+</script>
+{% endif %}
+{% endblock %}
